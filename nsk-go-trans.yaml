@@ -1,0 +1,450 @@
+openapi: 3.0.3
+info:
+  title: map.nskgortrans.ru API
+  description: |
+    Неофициальная документация API сервиса мониторинга городского транспорта Новосибирска.
+    МКУ «ЦУГАЭТ». Авторизация не требуется. Данные обновляются каждые ~30 секунд.
+
+    ## Типы транспорта
+
+    | `typetr` (в запросе) | `id_typetr` (в ответе) | `type` (в listmarsh) | Тип |
+    |---|---|---|---|
+    | 1 | 1 | 0 | Автобус |
+    | 2 | 2 | 1 | Троллейбус |
+    | 3 | 3 | 2 | Трамвай |
+    | 8 | 8 | 7 | Маршрутное такси |
+
+    ## Формат строки маршрута
+
+    Параметр `r` для `markers.php` и `trasses.php`:
+
+    ```
+    {typetr}-{marsh}-{direction}-{marsh}|
+    ```
+
+    Несколько маршрутов разделяются символом `|` (URL-encoded: `%7C`).
+    Направление: `W` — оба, `A` — прямое, `B` — обратное.
+  version: "1.0.0"
+  contact:
+    url: https://map.nskgortrans.ru
+
+servers:
+  - url: https://map.nskgortrans.ru
+    description: Основной сервер
+
+tags:
+  - name: Маршруты
+    description: Список маршрутов
+  - name: Транспорт
+    description: Позиции транспортных средств
+  - name: Геометрия
+    description: Трассы и остановки маршрутов
+  - name: Прогноз
+    description: Прогноз прибытия на остановку
+
+paths:
+  /listmarsh.php:
+    get:
+      tags: [Маршруты]
+      summary: Список всех маршрутов
+      description: Возвращает все маршруты, сгруппированные по типу транспорта.
+      parameters:
+        - name: r
+          in: query
+          required: true
+          description: Параметр должен присутствовать (без значения)
+          schema:
+            type: string
+            default: ""
+      responses:
+        "200":
+          description: Список маршрутов по типам транспорта
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/TransportGroup"
+              example:
+                - type: 0
+                  ways:
+                    - marsh: "95"
+                      name: "95"
+                      stopb: "Цветущая Плющиха"
+                      stope: 'ПКиО "Заельцовский"'
+                - type: 2
+                  ways:
+                    - marsh: "0013"
+                      name: "13"
+                      stopb: "Гусинобродское шоссе"
+                      stope: "Ул. Писарева"
+
+  /markers.php:
+    get:
+      tags: [Транспорт]
+      summary: Позиции транспортных средств
+      description: |
+        Возвращает текущие координаты всех транспортных средств на указанных маршрутах.
+        Данные обновляются каждые ~30 секунд.
+
+        Формат параметра `r`: `{typetr}-{marsh}-{direction}-{marsh}|`
+
+        Примеры:
+        - Автобус №95: `1-95-W-95|`
+        - Трамвай №13: `3-0013-W-0013|`
+        - Несколько маршрутов: `1-95-W-95|1-3-W-3|`
+      parameters:
+        - name: r
+          in: query
+          required: true
+          description: Строка маршрута (URL-encoded, `|` → `%7C`)
+          schema:
+            type: string
+          examples:
+            bus95:
+              summary: Автобус №95
+              value: "1-95-W-95%7C"
+            tram13:
+              summary: Трамвай №13
+              value: "3-0013-W-0013%7C"
+            multiple:
+              summary: Автобусы №95 и №3
+              value: "1-95-W-95%7C1-3-W-3%7C"
+      responses:
+        "200":
+          description: Список транспортных средств с координатами
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarkersResponse"
+              example:
+                markers:
+                  - title: "95"
+                    marsh: "95"
+                    graph: "1"
+                    direction: "B"
+                    lat: "55.045436"
+                    lng: "82.879653"
+                    time_nav: "31.03.26 17:24:41"
+                    id_typetr: "1"
+                    azimuth: "344"
+                    rasp: '17:17+М. "Заельцовская"|17:24+М. "Красный проспект"|'
+                    speed: "3"
+                    segment_order: "4"
+                    ramp: "0"
+
+  /trasses.php:
+    get:
+      tags: [Геометрия]
+      summary: Геометрия маршрута (полилиния и остановки)
+      description: |
+        Возвращает полилинию маршрута. Массив точек `u` содержит два типа элементов:
+        - **Остановка** — есть поля `id` и `n`
+        - **Промежуточная точка** — только `lat` и `lng`
+
+        Формат параметра `r` аналогичен `markers.php`.
+      parameters:
+        - name: r
+          in: query
+          required: true
+          description: Строка маршрута (URL-encoded, `|` → `%7C`)
+          schema:
+            type: string
+          examples:
+            bus95:
+              summary: Автобус №95
+              value: "1-95-W-95%7C"
+      responses:
+        "200":
+          description: Геометрия маршрута
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TrassesResponse"
+              example:
+                trasses:
+                  - r:
+                      - pc: ""
+                        marsh: "95"
+                        u:
+                          - id: "2184"
+                            n: "Цветущая Плющиха"
+                            len: "0"
+                            lat: "55.013877312111646"
+                            lng: "83.00238396390338"
+                          - lat: "55.01497173187246"
+                            lng: "83.00372844740915"
+                          - id: "2181"
+                            n: "Три тополя"
+                            len: "0"
+                            lat: "55.01680744580143"
+                            lng: "83.00609139354779"
+
+  /forecast.php:
+    get:
+      tags: [Прогноз]
+      summary: Прогноз прибытия на остановку
+      description: |
+        Возвращает прогноз прибытия всех маршрутов через указанную остановку.
+        ID остановки берётся из поля `id` в ответе `trasses.php`.
+
+        Показываются только рейсы с прогнозом ≤ 30 минут.
+        `time: 0` означает «прибытие».
+      parameters:
+        - name: id
+          in: query
+          required: true
+          description: ID остановки (из поля `id` в ответе trasses.php)
+          schema:
+            type: integer
+          example: 2184
+      responses:
+        "200":
+          description: Прогноз прибытия всех маршрутов через остановку
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForecastResponse"
+              example:
+                routes:
+                  - id_marsh: "391"
+                    title: "95"
+                    marsh: "95"
+                    typetr: "1"
+                    direction: "B"
+                    markers:
+                      - id: "391"
+                        time: 13
+                      - id: "391"
+                        time: 19
+                      - id: "391"
+                        time: 38
+                    stop_end: "Цветущая Плющиха"
+                  - id_marsh: "296"
+                    title: "98"
+                    marsh: "98"
+                    typetr: "1"
+                    direction: "B"
+                    markers:
+                      - id: "296"
+                        time: 0
+                      - id: "296"
+                        time: 11
+                    stop_end: "Цветущая Плющиха"
+
+components:
+  schemas:
+    TransportGroup:
+      type: object
+      description: Группа маршрутов одного типа транспорта
+      properties:
+        type:
+          type: integer
+          description: "Тип транспорта: 0=автобус, 1=троллейбус, 2=трамвай, 7=маршрутка"
+          enum: [0, 1, 2, 7]
+        ways:
+          type: array
+          items:
+            $ref: "#/components/schemas/Route"
+
+    Route:
+      type: object
+      description: Маршрут
+      properties:
+        marsh:
+          type: string
+          description: ID маршрута для запросов (может содержать ведущие нули, напр. "0013")
+          example: "0013"
+        name:
+          type: string
+          description: Отображаемый номер маршрута
+          example: "13"
+        stopb:
+          type: string
+          description: Начальная остановка
+          example: "Цветущая Плющиха"
+        stope:
+          type: string
+          description: Конечная остановка
+          example: 'ПКиО "Заельцовский"'
+
+    MarkersResponse:
+      type: object
+      properties:
+        markers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Vehicle"
+
+    Vehicle:
+      type: object
+      description: Транспортное средство
+      properties:
+        title:
+          type: string
+          description: Отображаемый номер маршрута
+          example: "95"
+        marsh:
+          type: string
+          description: ID маршрута
+          example: "95"
+        graph:
+          type: string
+          description: Номер графика (машины)
+          example: "1"
+        direction:
+          type: string
+          description: "Направление: A — прямое, B — обратное"
+          enum: ["A", "B"]
+        lat:
+          type: string
+          description: Широта
+          example: "55.045436"
+        lng:
+          type: string
+          description: Долгота
+          example: "82.879653"
+        time_nav:
+          type: string
+          description: Время последнего GPS-сигнала (ДД.ММ.ГГ ЧЧ:ММ:СС)
+          example: "31.03.26 17:24:41"
+        id_typetr:
+          type: string
+          description: "Тип транспорта: 1=автобус, 2=троллейбус, 3=трамвай, 8=маршрутка"
+          enum: ["1", "2", "3", "8"]
+        azimuth:
+          type: string
+          description: Азимут движения в градусах (0–360)
+          example: "344"
+        rasp:
+          type: string
+          description: |
+            Прогноз прибытия на ближайшие остановки.
+            Формат: `ЧЧ:ММ+Название остановки|...`
+            Для маршруток — `"-"`
+          example: '17:17+М. "Заельцовская"|17:24+М. "Красный проспект"|'
+        speed:
+          type: string
+          description: Скорость, км/ч
+          example: "3"
+        segment_order:
+          type: string
+          description: Порядковый номер сегмента маршрута
+          example: "4"
+        ramp:
+          type: string
+          description: "Наличие аппарели/низкого пола: 1 — есть, 0 — нет"
+          enum: ["0", "1"]
+
+    TrassesResponse:
+      type: object
+      properties:
+        trasses:
+          type: array
+          items:
+            type: object
+            properties:
+              r:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Trass"
+
+    Trass:
+      type: object
+      description: Трасса одного маршрута
+      properties:
+        pc:
+          type: string
+          description: Всегда пустая строка (назначение не выяснено)
+        marsh:
+          type: string
+          description: Номер маршрута
+          example: "95"
+        u:
+          type: array
+          description: Точки полилинии. Точки с `id` и `n` — остановки, остальные — промежуточные.
+          items:
+            $ref: "#/components/schemas/RoutePoint"
+
+    RoutePoint:
+      type: object
+      description: |
+        Точка маршрута. Два варианта:
+        - **Остановка**: содержит поля `id`, `n`, `len`, `lat`, `lng`
+        - **Промежуточная точка**: содержит только `lat`, `lng`
+      properties:
+        id:
+          type: string
+          description: ID остановки (только для остановок)
+          example: "2184"
+        n:
+          type: string
+          description: Название остановки (только для остановок)
+          example: "Цветущая Плющиха"
+        len:
+          type: string
+          description: Всегда "0" (назначение не выяснено)
+          example: "0"
+        lat:
+          type: string
+          description: Широта
+          example: "55.013877312111646"
+        lng:
+          type: string
+          description: Долгота
+          example: "83.00238396390338"
+
+    ForecastResponse:
+      type: object
+      properties:
+        routes:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForecastRoute"
+
+    ForecastRoute:
+      type: object
+      description: Прогноз прибытия одного маршрута
+      properties:
+        id_marsh:
+          type: string
+          description: Внутренний ID маршрута
+          example: "391"
+        title:
+          type: string
+          description: Отображаемый номер маршрута
+          example: "95"
+        marsh:
+          type: string
+          description: ID маршрута
+          example: "95"
+        typetr:
+          type: string
+          description: "Тип транспорта: 1=автобус, 2=троллейбус, 3=трамвай, 8=маршрутка"
+          enum: ["1", "2", "3", "8"]
+        direction:
+          type: string
+          description: "Направление: A — прямое, B — обратное"
+          enum: ["A", "B"]
+        markers:
+          type: array
+          description: Ближайшие машины с прогнозом. Показываются только рейсы ≤ 30 минут.
+          items:
+            $ref: "#/components/schemas/ForecastMarker"
+        stop_end:
+          type: string
+          description: Конечная остановка рейса
+          example: "Цветущая Плющиха"
+
+    ForecastMarker:
+      type: object
+      description: Прогноз прибытия одной машины
+      properties:
+        id:
+          type: string
+          description: Внутренний ID маршрута (совпадает с id_marsh)
+          example: "391"
+        time:
+          type: integer
+          description: Минут до прибытия. 0 или ≤2 — «прибытие».
+          example: 13

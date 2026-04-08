@@ -1,0 +1,49 @@
+qt_add_executable(appNskLoog
+    main.cpp
+)
+
+qt_add_qml_module(appNskLoog
+    URI NskLoog
+    QML_FILES
+        Main.qml
+        RoutesPage.qml
+        StopsPage.qml
+    SOURCES
+        stop_list_model/stop_info.cpp
+        stop_list_model/stop_info.h
+        stop_list_model/stop_list_model.h
+        stop_list_model/stop_list_model.cpp
+        routes_model/route.cpp
+        routes_model/route.h
+        routes_model/route_list_model.h
+        routes_model/route_list_model.cpp
+        api/api_client.h
+        api/api_client.cpp
+        api/details/routes_parser.h
+        api/details/routes_parser.cpp
+        api/details/stop_list_parser.h
+        api/details/stop_list_parser.cpp
+        app_model.h
+        app_model.cpp
+)
+
+set_target_properties(appNskLoog PROPERTIES
+#    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appNskLoog
+    MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
+    MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
+    MACOSX_BUNDLE TRUE
+    WIN32_EXECUTABLE TRUE
+)
+
+target_link_libraries(appNskLoog
+    PRIVATE Qt6::Quick
+)
+
+target_include_directories(appNskLoog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model)
+
+include(GNUInstallDirs)
+install(TARGETS appNskLoog
+    BUNDLE DESTINATION .
+    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+)
