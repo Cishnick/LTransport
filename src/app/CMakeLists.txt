@@ -8,7 +8,11 @@ qt_add_qml_module(appNskLoog
         Main.qml
         RoutesPage.qml
         StopsPage.qml
+        ForecastPage.qml
     SOURCES
+        forecast_model/forecast_info.h
+        forecast_model/forecast_list_model.h
+        forecast_model/forecast_list_model.cpp
         stop_list_model/stop_info.cpp
         stop_list_model/stop_info.h
         stop_list_model/stop_list_model.h
@@ -19,6 +23,8 @@ qt_add_qml_module(appNskLoog
         routes_model/route_list_model.cpp
         api/api_client.h
         api/api_client.cpp
+        api/details/forecast_parser.h
+        api/details/forecast_parser.cpp
         api/details/routes_parser.h
         api/details/routes_parser.cpp
         api/details/stop_list_parser.h
@@ -39,7 +45,7 @@ target_link_libraries(appNskLoog
     PRIVATE Qt6::Quick
 )
 
-target_include_directories(appNskLoog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model)
+target_include_directories(appNskLoog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model forecast_model)
 
 include(GNUInstallDirs)
 install(TARGETS appNskLoog

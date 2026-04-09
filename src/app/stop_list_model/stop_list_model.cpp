@@ -29,3 +29,7 @@ void StopListModel::set_stop_list(std::vector<StopInfo> stops) {
     stops_ = std::move(stops);
     endResetModel();
 }
+
+const std::vector<StopInfo>& StopListModel::stops() const& noexcept {
+    return stops_;
+}

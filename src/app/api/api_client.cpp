@@ -8,13 +8,17 @@
 #include <QNetworkReply>
 #include <QNetworkRequest>
 
+#include "api/details/forecast_parser.h"
 #include "api/details/routes_parser.h"
 #include "api/details/stop_list_parser.h"
+#include "forecast_model/forecast_info.h"
+#include "stop_info.h"
 
 namespace
 {
 constexpr auto get_routes_url{"http://map.nskgortrans.ru/listmarsh.php?r="};
 constexpr auto get_trasses_url{"http://map.nskgortrans.ru/trasses.php"};
+constexpr auto get_forecast_url{"http://map.nskgortrans.ru/forecast.php"};
 
 int type_to_id(Route::Type type) {
     switch(type) {
@@ -70,4 +74,28 @@ void ApiClient::fetch_stops(const Route& route) {
 
 const std::vector<StopInfo> &ApiClient::stops() const& noexcept {
     return stops_;
+}
+
+void ApiClient::fetch_forecasts(const StopInfo& stop) {
+    QUrl url{get_forecast_url};
+
+    QUrlQuery query;
+    query.addQueryItem("id", QString::number(stop.id));
+    url.setQuery(std::move(query));
+
+    auto *reply = network_manager_.get(QNetworkRequest{std::move(url)});
+	connect(reply,
+	        &QNetworkReply::finished,
+	        this,
+	        [this, reply]
+	        {
+				forecasts_ = details::parse_forecasts(QJsonDocument::fromJson(reply->readAll()));
+				emit forecasts_fetched();
+
+				reply->deleteLater();
+			});
+}
+
+const std::vector<ForecastRouteItem> &ApiClient::forecasts() const& noexcept {
+    return forecasts_;
 }

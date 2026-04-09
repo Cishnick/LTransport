@@ -48,6 +48,13 @@ Item {
             }
             height: 100
             width: ListView.view.width
+
+            MouseArea {
+                anchors.fill: parent
+                onClicked: {
+                    root.StackView.view.push(Qt.resolvedUrl("ForecastPage.qml"), {stopName: name})
+                }
+            }
         }
     }
 

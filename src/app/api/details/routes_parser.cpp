@@ -5,20 +5,6 @@
 
 namespace
 {
-auto parse_route_type(int type)
-{
-	switch (type)
-	{
-		case 0: return Route::Bus;
-		case 1: return Route::Trolleybus;
-		case 2: return Route::Tram;
-		case 7: return Route::Minibus;
-	}
-
-	assert(false);
-	return Route::Bus;
-}
-
 void parse_ways(QJsonArray ways, std::vector<Route> &routes, Route::Type type)
 {
 	for (const auto &way : ways)
@@ -37,6 +23,21 @@ void parse_ways(QJsonArray ways, std::vector<Route> &routes, Route::Type type)
 }
 
 } // namespace
+
+
+Route::Type details::parse_route_type(int type)
+{
+	switch (type)
+	{
+		case 0: return Route::Bus;
+		case 1: return Route::Trolleybus;
+		case 2: return Route::Tram;
+		case 7: return Route::Minibus;
+	}
+
+	assert(false);
+	return Route::Bus;
+}
 
 std::vector<Route> details::parse_routes(QJsonDocument json_doc)
 {

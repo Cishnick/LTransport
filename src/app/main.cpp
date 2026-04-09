@@ -24,6 +24,5 @@ int main(int argc, char *argv[])
     engine.loadFromModule("NskLoog", "Main");
 
 
-
     return app.exec();
 }

@@ -16,6 +16,8 @@ public:
 
 	void set_stop_list(std::vector<StopInfo> stops);
 
+	const std::vector<StopInfo>& stops() const& noexcept;
+
 private:
     std::vector<StopInfo> stops_;
 };

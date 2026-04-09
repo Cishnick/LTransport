@@ -3,18 +3,31 @@
 #include <qnamespace.h>
 
 #include "api/api_client.h"
+#include "stop_info.h"
 
-namespace {
-    Route find_route(const QString& name, const std::vector<Route>& routes) {
-        auto find_lambda = [name](const Route& route) {
-            return route.to_string() == name;
-        };
-        if (auto found_iter = std::find_if(routes.begin(), routes.end(), std::move(find_lambda)); found_iter != routes.end()) {
-            return *found_iter;
-        }
-        return {};
-    }
+namespace
+{
+Route find_route(const QString &name, const std::vector<Route> &routes)
+{
+	auto find_lambda = [name](const Route &route) { return route.to_string() == name; };
+	if (auto found_iter = std::find_if(routes.begin(), routes.end(), std::move(find_lambda)); found_iter != routes.end())
+	{
+		return *found_iter;
+	}
+	return {};
 }
+
+StopInfo find_stop(const QString &name, const std::vector<StopInfo> &stops)
+{
+	auto find_lambda = [name](const StopInfo &stop) { return stop.to_string() == name.toStdString(); };
+
+	if (auto found_iter = std::find_if(stops.begin(), stops.end(), std::move(find_lambda)); found_iter != stops.end())
+	{
+		return *found_iter;
+	}
+	return {};
+}
+} // namespace
 
 AppModel::AppModel()
 	: routes_proxy_{this}
@@ -41,6 +54,21 @@ AppModel::AppModel()
 				is_loading_ = false;
 				emit is_loading_changed();
 			});
+
+	connect(&api_client_,
+	        &ApiClient::forecasts_fetched,
+	        this,
+	        [this]
+	        {
+				forecast_model_.set_forecast_list(api_client_.forecasts());
+				is_loading_ = false;
+				emit is_loading_changed();
+
+				if (forecast_polling_timer_)
+					forecast_polling_timer_->start();
+				else
+					start_forecast_polling();
+			});
 }
 
 AppModel::~AppModel() = default;
@@ -58,6 +86,11 @@ RouteListModel *AppModel::routes_model()
 StopListModel *AppModel::stops_model()
 {
 	return &stops_model_;
+}
+
+ForecastListModel *AppModel::forecast_model()
+{
+	return &forecast_model_;
 }
 
 QSortFilterProxyModel *AppModel::routes_proxy()
@@ -92,6 +125,35 @@ void AppModel::load_stops(QString route_name)
 
 	is_loading_ = true;
 	emit is_loading_changed();
+}
+
+void AppModel::load_forecasts(QString stop_name)
+{
+	forecast_stop_name_ = stop_name;
+	api_client_.fetch_forecasts(find_stop(stop_name, stops_model_.stops()));
+
+	is_loading_ = true;
+	emit is_loading_changed();
+}
+
+void AppModel::start_forecast_polling()
+{
+	forecast_polling_timer_ = std::make_unique<QTimer>();
+
+	forecast_polling_timer_->setInterval(30000);
+	forecast_polling_timer_->setSingleShot(true);
+	connect(forecast_polling_timer_.get(), &QTimer::timeout, this, [this] { load_forecasts(forecast_stop_name_); });
+
+	forecast_polling_timer_->start();
+}
+
+void AppModel::stop_forecast_polling()
+{
+    if (!forecast_polling_timer_)
+        return;
+
+	forecast_polling_timer_->stop();
+	forecast_polling_timer_.reset();
 }
 
 bool AppModel::is_loading() const
