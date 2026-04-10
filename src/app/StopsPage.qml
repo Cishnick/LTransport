@@ -61,4 +61,8 @@ Item {
     Component.onCompleted: {
         AppModel.load_stops(routeName)
     }
+
+    Component.onDestruction: {
+        AppModel.return_context();
+    }
 }

@@ -57,5 +57,6 @@ Item {
 
     Component.onDestruction: {
         AppModel.stop_forecast_polling()
+        AppModel.return_context();
     }
 }

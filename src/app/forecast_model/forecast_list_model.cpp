@@ -1,5 +1,7 @@
 #include "forecast_list_model.h"
 
+#include <algorithm>
+
 #include "forecast_model/forecast_info.h"
 
 namespace
@@ -44,6 +46,7 @@ void ForecastListModel::set_forecast_list(std::vector<ForecastRouteItem> forecas
 	endResetModel();
 }
 
-const std::vector<ForecastRouteItem>& ForecastListModel::forecasts() const& noexcept {
-    return forecasts_;
+const std::vector<ForecastRouteItem> &ForecastListModel::forecasts() const & noexcept
+{
+	return forecasts_;
 }

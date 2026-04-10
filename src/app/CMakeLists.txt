@@ -1,5 +1,7 @@
 qt_add_executable(appNskLoog
     main.cpp
+    notification/notification_service.h
+    notification/notification_service.cpp
 )
 
 set_target_properties(appNskLoog PROPERTIES

@@ -10,6 +10,7 @@
 #include <QTimer>
 
 #include "api/api_client.h"
+#include "app_context.h"
 #include "forecast_model/forecast_list_model.h"
 #include "routes_model/route_list_model.h"
 #include "stop_list_model/stop_list_model.h"
@@ -47,6 +48,8 @@ public:
 	Q_INVOKABLE void load_stops(QString route_name);
 	Q_INVOKABLE void load_forecasts(QString stop_name);
 
+	Q_INVOKABLE void return_context();
+
 	Q_INVOKABLE void stop_forecast_polling();
 
 signals:
@@ -68,4 +71,6 @@ private:
 
 	std::unique_ptr<QTimer> forecast_polling_timer_;
 	QString forecast_stop_name_;
+
+	AppContext context_;
 };
