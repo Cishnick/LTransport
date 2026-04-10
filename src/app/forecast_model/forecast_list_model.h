@@ -16,6 +16,8 @@ public:
 
 	void set_forecast_list(std::vector<ForecastRouteItem> forecasts);
 
+	const std::vector<ForecastRouteItem>& forecasts() const& noexcept;
+
 private:
     std::vector<ForecastRouteItem> forecasts_;
 };

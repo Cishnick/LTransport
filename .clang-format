@@ -2,7 +2,7 @@
 TabWidth: 4
 IndentWidth: 4
 UseTab: AlignWithSpaces
-ColumnLimit: 200
+ColumnLimit: 155
 
 #  ---
 Language: Cpp

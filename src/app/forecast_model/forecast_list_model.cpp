@@ -24,14 +24,10 @@ int ForecastListModel::rowCount(const QModelIndex &parent) const
 QVariant ForecastListModel::data(const QModelIndex &index, int role) const
 {
 	if (!index.isValid())
-	{
 		return {};
-	}
 
 	if (role != Qt::UserRole)
-	{
 		return {};
-	}
 
 	return forecast_to_string(forecasts_[index.row()]);
 }
@@ -46,4 +42,8 @@ void ForecastListModel::set_forecast_list(std::vector<ForecastRouteItem> forecas
 	beginResetModel();
 	forecasts_ = std::move(forecasts);
 	endResetModel();
+}
+
+const std::vector<ForecastRouteItem>& ForecastListModel::forecasts() const& noexcept {
+    return forecasts_;
 }

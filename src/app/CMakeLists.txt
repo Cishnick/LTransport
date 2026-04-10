@@ -2,6 +2,10 @@ qt_add_executable(appNskLoog
     main.cpp
 )
 
+set_target_properties(appNskLoog PROPERTIES
+          QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_SOURCE_DIR}/android)
+
+
 qt_add_qml_module(appNskLoog
     URI NskLoog
     QML_FILES
