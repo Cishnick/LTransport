@@ -31,7 +31,7 @@ std::vector<ForecastRouteItem> details::parse_forecasts(QJsonDocument json_doc)
 			forecast.route.type = parse_route_type(type_json.toUInt() - 1);
 
 		if (auto direction = route_obj["direction"].toString(); !direction.isEmpty())
-			forecast.direction = direction == "A" ? ForecastRouteItem::Direction::A : ForecastRouteItem::Direction::B;
+			forecast.direction = direction == "A" ? RouteDirection::A : RouteDirection::B;
 
 		for (const auto &marker_json : route_obj["markers"].toArray())
 			if (auto time_obj = marker_json.toObject()["time"]; !time_obj.isNull())

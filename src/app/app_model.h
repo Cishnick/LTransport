@@ -12,6 +12,7 @@
 #include "api/api_client.h"
 #include "app_context.h"
 #include "forecast_model/forecast_list_model.h"
+#include "notification/notification_service.h"
 #include "routes_model/route_list_model.h"
 #include "stop_list_model/stop_list_model.h"
 
@@ -22,7 +23,8 @@ class AppModel : public QObject
 	QML_SINGLETON
 
 	Q_PROPERTY(RouteListModel *routes_model READ routes_model)
-	Q_PROPERTY(StopListModel *stops_model READ stops_model)
+	Q_PROPERTY(StopListModel *stops_model_a READ stops_model_a)
+	Q_PROPERTY(StopListModel *stops_model_b READ stops_model_b)
 	Q_PROPERTY(ForecastListModel *forecast_model READ forecast_model)
 	Q_PROPERTY(QSortFilterProxyModel *routes_proxy READ routes_proxy)
 	Q_PROPERTY(QString filter_text READ filter_text WRITE set_filter_text NOTIFY filter_text_changed)
@@ -35,7 +37,8 @@ public:
 	static AppModel *create(QQmlEngine *engine, QJSEngine *js_engine);
 
 	RouteListModel *routes_model();
-	StopListModel *stops_model();
+	StopListModel *stops_model_a();
+	StopListModel *stops_model_b();
 	ForecastListModel *forecast_model();
 
 	QSortFilterProxyModel *routes_proxy();
@@ -60,7 +63,8 @@ private:
 	void start_forecast_polling();
 
 	RouteListModel routes_model_;
-	StopListModel stops_model_;
+	StopListModel stops_model_a_direction;
+	StopListModel stops_model_b_direction;
 	ForecastListModel forecast_model_;
 	ApiClient api_client_;
 
@@ -73,4 +77,5 @@ private:
 	QString forecast_stop_name_;
 
 	AppContext context_;
+	NotificationChannel forecast_channel_;
 };

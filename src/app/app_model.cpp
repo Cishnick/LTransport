@@ -6,10 +6,14 @@
 
 #include "api/api_client.h"
 #include "forecast_info.h"
+#include "notification/notification_service.h"
+#include "settings/app_settings.h"
 #include "stop_info.h"
 
 namespace
 {
+constexpr auto FORECAST_NOTIFICATION_CHANNEL{"Forecast"};
+
 const Route &find_route(const QString &name, const std::vector<Route> &routes)
 {
 	auto find_lambda = [name](const Route &route) { return route.to_string() == name; };
@@ -41,10 +45,34 @@ std::optional<ForecastRouteItem> find_forecast(const Route &route, const std::ve
 	return {};
 }
 
+auto separate_stop_list(std::vector<StopInfo> stops)
+{
+	std::vector<StopInfo> a_direction;
+	std::vector<StopInfo> b_direction;
+
+	std::vector<StopInfo> *output{&a_direction};
+	for (auto &&stop : stops)
+	{
+		if (output->empty())
+		{
+			output->emplace_back(std::move(stop));
+			continue;
+		}
+
+		if (stop.id == output->back().id)
+			output = &b_direction;
+
+		output->emplace_back(std::move(stop));
+	}
+
+	return std::make_pair(std::move(a_direction), b_direction);
+}
+
 } // namespace
 
 AppModel::AppModel()
 	: routes_proxy_{this}
+	, forecast_channel_{QString{FORECAST_NOTIFICATION_CHANNEL}}
 {
 	routes_proxy_.setSourceModel(&routes_model_);
 	routes_proxy_.setFilterRole(Qt::UserRole);
@@ -64,7 +92,10 @@ AppModel::AppModel()
 	        this,
 	        [this]
 	        {
-				stops_model_.set_stop_list(api_client_.stops());
+				auto [a_stops, b_stops] = separate_stop_list(api_client_.stops());
+				stops_model_a_direction.set_stop_list(std::move(a_stops));
+				stops_model_b_direction.set_stop_list(std::move(b_stops));
+
 				is_loading_ = false;
 				emit is_loading_changed();
 			});
@@ -76,9 +107,27 @@ AppModel::AppModel()
 	        {
 				assert(context_.current_route && "In this location context.route must be a filled");
 				if (auto found_forecast = find_forecast(*context_.current_route, api_client_.forecasts()))
+				{
 					forecast_model_.set_forecast_list({*found_forecast});
+					if (const auto &begin_time = found_forecast->time_to_arrive.begin(); begin_time != found_forecast->time_to_arrive.end())
+					{
+						const auto lead_minutes = AppSettings::instance()->lead_minutes();
+
+						if (*begin_time <= lead_minutes && !context_.has_notified)
+						{
+							QString title = context_.current_route->to_string() + " прибывает";
+							QString text = context_.current_route->to_string() + " прибудет через " + QString::number(*begin_time) + " минут!";
+							forecast_channel_.notify(title, text);
+							context_.has_notified = true;
+						}
+						else if (*begin_time > lead_minutes)
+							context_.has_notified = false;
+					}
+				}
 				else
+				{
 					forecast_model_.set_forecast_list({});
+				}
 
 				is_loading_ = false;
 				emit is_loading_changed();
@@ -102,9 +151,14 @@ RouteListModel *AppModel::routes_model()
 	return &routes_model_;
 }
 
-StopListModel *AppModel::stops_model()
+StopListModel *AppModel::stops_model_a()
 {
-	return &stops_model_;
+	return &stops_model_a_direction;
+}
+
+StopListModel *AppModel::stops_model_b()
+{
+	return &stops_model_b_direction;
 }
 
 ForecastListModel *AppModel::forecast_model()
@@ -151,7 +205,7 @@ void AppModel::load_forecasts(QString stop_name)
 {
 	forecast_stop_name_ = stop_name;
 
-	context_.current_stop = &find_stop(stop_name, stops_model_.stops());
+	context_.current_stop = &find_stop(stop_name, api_client_.stops());
 	api_client_.fetch_forecasts(*context_.current_stop);
 
 	is_loading_ = true;
@@ -160,6 +214,7 @@ void AppModel::load_forecasts(QString stop_name)
 
 void AppModel::return_context()
 {
+	context_.has_notified = false;
 	if (context_.current_stop)
 	{
 		context_.current_stop = nullptr;

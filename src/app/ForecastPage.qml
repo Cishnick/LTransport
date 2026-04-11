@@ -29,13 +29,27 @@ Item {
         }
     }
 
+    SpinBox {
+        id: spinbox
+        from: 1
+        to: 30
+        value: AppSettings.leadMinutes
+
+        anchors.top: toolbar.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+
+        onValueModified: {
+            AppSettings.leadMinutes = spinbox.value
+        }
+    }
 
     ListView {
         id: list_view
         model: AppModel.forecast_model
         clip: true
 
-        anchors.top: toolbar.bottom
+        anchors.top: spinbox.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom

@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Layouts
 
 Item {
     id: root
@@ -29,34 +30,75 @@ Item {
         }
     }
 
-
-    ListView {
-        id: list_view
-        model: AppModel.stops_model
-        clip: true
-
+    TabBar {
+        id: tab_bar
         anchors.top: toolbar.bottom
+        anchors.left: parent.left
+        anchors.right: parent.right
+
+        TabButton {
+            text: "Направление A"
+        }
+
+        TabButton {
+            text: "Направление B"
+        }
+    }
+
+    StackLayout {
+        id: stack
+        currentIndex: tab_bar.currentIndex
+
+        anchors.top: tab_bar.bottom
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
 
-        delegate: Rectangle{
-            Text {
-                text: name
-                anchors.centerIn: parent
-                font.pixelSize:18
-            }
-            height: 100
-            width: ListView.view.width
+        ListView {
+            model: AppModel.stops_model_a
+            clip: true
 
-            MouseArea {
-                anchors.fill: parent
-                onClicked: {
-                    root.StackView.view.push(Qt.resolvedUrl("ForecastPage.qml"), {stopName: name})
+            delegate: Rectangle{
+                Text {
+                    text: name
+                    anchors.centerIn: parent
+                    font.pixelSize:18
+                }
+                height: 100
+                width: ListView.view.width
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        root.StackView.view.push(Qt.resolvedUrl("ForecastPage.qml"), {stopName: name})
+                    }
+                }
+            }
+        }
+
+        ListView {
+            model: AppModel.stops_model_b
+            clip: true
+
+            delegate: Rectangle{
+                Text {
+                    text: name
+                    anchors.centerIn: parent
+                    font.pixelSize:18
+                }
+                height: 100
+                width: ListView.view.width
+
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        root.StackView.view.push(Qt.resolvedUrl("ForecastPage.qml"), {stopName: name})
+                    }
                 }
             }
         }
     }
+
 
     Component.onCompleted: {
         AppModel.load_stops(routeName)

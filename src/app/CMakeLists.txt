@@ -2,6 +2,7 @@ qt_add_executable(appNskLoog
     main.cpp
     notification/notification_service.h
     notification/notification_service.cpp
+    app_context.h
 )
 
 set_target_properties(appNskLoog PROPERTIES
@@ -16,6 +17,8 @@ qt_add_qml_module(appNskLoog
         StopsPage.qml
         ForecastPage.qml
     SOURCES
+        settings/app_settings.h
+        settings/app_settings.cpp
         forecast_model/forecast_info.h
         forecast_model/forecast_list_model.h
         forecast_model/forecast_list_model.cpp
@@ -47,11 +50,15 @@ set_target_properties(appNskLoog PROPERTIES
     WIN32_EXECUTABLE TRUE
 )
 
+include(${ANDROID_OPENSSL_DIR}/android_openssl.cmake)
+add_android_openssl_libraries(appNskLoog)
+
+
 target_link_libraries(appNskLoog
     PRIVATE Qt6::Quick
 )
 
-target_include_directories(appNskLoog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model forecast_model)
+target_include_directories(appNskLoog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model forecast_model settings)
 
 include(GNUInstallDirs)
 install(TARGETS appNskLoog

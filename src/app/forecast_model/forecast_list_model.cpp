@@ -8,7 +8,7 @@ namespace
 {
 auto forecast_to_string(const ForecastRouteItem &forecast)
 {
-	QString direction = forecast.direction == ForecastRouteItem::Direction::A ? "(A)" : "(B)";
+	QString direction = forecast.direction == RouteDirection::A ? "(A)" : "(B)";
 	QString prefix = forecast.route.to_string() + direction;
 	for (const auto &time : forecast.time_to_arrive)
 	{
