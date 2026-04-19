@@ -21,7 +21,7 @@ int main(int argc, char *argv[])
 
     qWarning() << "Start";
 
-    engine.loadFromModule("NskLoog", "Main");
+    engine.loadFromModule("LTransport", "Main");
 
 
     return app.exec();

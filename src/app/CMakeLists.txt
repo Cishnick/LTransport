@@ -1,16 +1,16 @@
-qt_add_executable(appNskLoog
+qt_add_executable(appLTransport
     main.cpp
     notification/notification_service.h
     notification/notification_service.cpp
     app_context.h
 )
 
-set_target_properties(appNskLoog PROPERTIES
+set_target_properties(appLTransport PROPERTIES
           QT_ANDROID_PACKAGE_SOURCE_DIR ${CMAKE_SOURCE_DIR}/android)
 
 
-qt_add_qml_module(appNskLoog
-    URI NskLoog
+qt_add_qml_module(appLTransport
+    URI LTransport
     QML_FILES
         Main.qml
         RoutesPage.qml
@@ -42,8 +42,8 @@ qt_add_qml_module(appNskLoog
         app_model.cpp
 )
 
-set_target_properties(appNskLoog PROPERTIES
-#    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appNskLoog
+set_target_properties(appLTransport PROPERTIES
+#    MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appLTransport
     MACOSX_BUNDLE_BUNDLE_VERSION ${PROJECT_VERSION}
     MACOSX_BUNDLE_SHORT_VERSION_STRING ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}
     MACOSX_BUNDLE TRUE
@@ -51,17 +51,17 @@ set_target_properties(appNskLoog PROPERTIES
 )
 
 include(${ANDROID_OPENSSL_DIR}/android_openssl.cmake)
-add_android_openssl_libraries(appNskLoog)
+add_android_openssl_libraries(appLTransport)
 
 
-target_link_libraries(appNskLoog
+target_link_libraries(appLTransport
     PRIVATE Qt6::Quick
 )
 
-target_include_directories(appNskLoog PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model forecast_model settings)
+target_include_directories(appLTransport PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} routes_model stop_list_model forecast_model settings)
 
 include(GNUInstallDirs)
-install(TARGETS appNskLoog
+install(TARGETS appLTransport
     BUNDLE DESTINATION .
     LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
